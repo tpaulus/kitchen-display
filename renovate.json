@@ -20,13 +20,5 @@
       "automergeType": "branch",
       "minimumReleaseAge": "0 days"
     }
-  ],
-  "hostRules": [
-    {
-      "hostType": "docker",
-      "matchHost": "ghcr.io",
-      "username": "tpaulus",
-      "token": "{{ secrets.tpaulus_ghcr }}"
-    }
   ]
 }
