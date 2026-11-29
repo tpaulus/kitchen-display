@@ -8,9 +8,14 @@ esphome:
   on_boot:
     priority: -100
     then:
-      # Waking from deep sleep is a full reset, so this runs on every wake.
-      - script.execute: measure_battery
-      - script.wait: measure_battery
+      # Turn on battery measurement circuit
+      - output.turn_on: bsp_battery_enable
+      # Wait for voltages to stabilize
+      - delay: 500ms
+      # Take first battery reading
+      - component.update: battery_voltage
+      - component.update: battery_level
+      - output.turn_off: bsp_battery_enable
       # Read RTC time on boot
       - pcf8563.read_time:
       # Avoid waking for updates between 22:00 and 05:00.
@@ -314,24 +319,6 @@ display:
 # The device wakes, updates sensors and display, then sleeps.
 # Press the right green KEY0 button (GPIO3) to wake manually at any time.
 # =============================================================================
-
-script:
-  # The divider is only powered while bsp_battery_enable is on, so the battery
-  # sensors use update_interval: never and are read only here.
-  - id: measure_battery
-    mode: single
-    then:
-      - output.turn_on: bsp_battery_enable
-      - delay: 500ms
-      - component.update: battery_voltage
-      - component.update: battery_level
-      - output.turn_off: bsp_battery_enable
-
-# Keeps readings fresh if the device stays awake (e.g. sleep blocked for OTA).
-interval:
-  - interval: 5min
-    then:
-      - script.execute: measure_battery
 
 deep_sleep:
   id: deep_sleep_1
