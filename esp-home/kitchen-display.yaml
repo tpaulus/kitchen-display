@@ -53,7 +53,7 @@ logger:
 
 api:
   encryption:
-    key: "1w4FDn/hwOqMW9FCLpp91g3iw0yxzs3oOrIQL6mAtnQ="
+    key: !secret kitchen_display__encryption_key
 
 ota:
   - platform: esphome
