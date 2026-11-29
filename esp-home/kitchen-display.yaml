@@ -70,7 +70,6 @@ captive_portal:
 
 http_request:
   timeout: 30s
-  verify_ssl: false
 
 # The renderer returns a full-screen 1872x1404 PNG already quantized to 16 grays.
 online_image:
