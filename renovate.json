@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "github>tpaulus/renovate-config:auto-merge-gh-actions"
+  ],
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^k8s/.+\\.yaml$/"
+    ]
+  },
+  "platformAutomerge": true,
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "ghcr.io/tpaulus/kitchen-display-renderer"
+      ],
+      "pinDigests": true,
+      "automerge": true,
+      "automergeType": "branch",
+      "minimumReleaseAge": "0 days"
+    }
+  ],
+  "hostRules": [
+    {
+      "hostType": "docker",
+      "matchHost": "ghcr.io",
+      "username": "tpaulus",
+      "token": "{{ secrets.tpaulus_ghcr }}"
+    }
+  ]
+}

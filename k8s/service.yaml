@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: renderer
+spec:
+  selector:
+    app.kubernetes.io/name: kitchen-display-renderer
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

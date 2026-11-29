@@ -1,0 +1,103 @@
+@font-face {
+  font-family: Inter;
+  src: url(/assets/fonts/Inter.ttf) format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/assets/fonts/Inter-Italic.ttf) format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 1872px;
+  height: 1404px;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+
+body {
+  position: relative;
+  font-family: Inter, sans-serif;
+  font-weight: 700;
+  /* ESPHome's gfonts download is the static (opsz 14) cut. */
+  font-optical-sizing: none;
+  line-height: 1.21;
+}
+
+/* Sizes from the original ESPHome fonts. Italic used the default (400) weight. */
+.tiny { font-size: 22px; }
+.small { font-size: 32px; }
+.medium { font-size: 44px; }
+.large { font-size: 64px; }
+.italic { font-style: italic; font-weight: 400; }
+
+.abs { position: absolute; white-space: nowrap; }
+.hline, .vline { position: absolute; background: #000; }
+.hline { height: 1px; }
+.vline { width: 1px; }
+
+.icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+
+/* Header */
+header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 140px;
+  background: #000;
+  color: #fff;
+}
+header > div { position: absolute; top: 0; height: 140px; display: flex; align-items: center; white-space: nowrap; }
+.date { left: 60px; }
+.now { right: 172px; white-space: pre !important; }        /* right edge at x=1700 */
+.now.none { right: 60px; }      /* right edge at x=1812 */
+.now-icon { left: 1740px; top: 34px !important; width: 72px; height: 72px !important; }
+
+/* Hourly forecast columns, centred on 130 + i*124 */
+.hour { position: absolute; top: 0; width: 124px; }
+.hour > div { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+.hour > .icon { left: 26px; width: 72px; height: 72px; }
+
+/* Fitted lists */
+section { position: absolute; }
+.agenda { width: 663px; }
+.list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  font-size: 32px;
+  line-height: 38px;
+}
+.item { position: relative; display: flex; padding-left: 36px; }
+.events .item { padding-left: 40px; }
+.checkbox { position: absolute; left: 0; top: 7px; width: 24px; height: 24px; }
+.item-icon { position: absolute; left: 0; top: 5px; width: 32px; height: 32px; }
+.prefix { flex: none; white-space: pre; font-style: italic; font-weight: 400; }
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.todo .empty, .todo .more { padding-left: 25px; }
+.more { font-style: italic; font-weight: 400; }
+.gone { display: none !important; }
+
+.updated { position: absolute; right: 57px; bottom: 22px; line-height: 1; }
+
+/* Today/Upcoming column: lists flow instead of having fixed boxes */
+.stack { position: absolute; display: flex; flex-direction: column; overflow: hidden; }
+.stack section { position: static; }
+.stack .list { position: relative; top: auto !important; height: auto !important; margin-top: 5px; }
+.stack .today { flex: none; }
+.stack .upcoming { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }
+.stack .upcoming .list { flex: 1 1 0; min-height: 0; }

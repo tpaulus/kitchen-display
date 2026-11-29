@@ -1,0 +1,80 @@
+{%- macro item_list(items, empty, top, height, kind) -%}
+<div class="list {{ kind }}" data-fit style="top:{{ top }}px;height:{{ height }}px">
+  {%- for item in items %}
+  <div class="item">
+    {%- if item.icon %}<span class="icon item-icon">{{ icon(item.icon) }}</span>{% else %}<span class="icon checkbox">{{ icon("square-regular") }}</span>{% endif -%}
+    {%- if item.prefix %}<span class="prefix">{{ item.prefix }}  </span>{% endif -%}
+    <span class="title">{{ item.title }}</span>
+  </div>
+  {%- else %}
+  <div class="empty">{{ empty }}</div>
+  {%- endfor %}
+  <div class="more gone"></div>
+</div>
+{%- endmacro -%}
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/static/display.css">
+  <script src="/static/fit.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="date medium">{{ date }}</div>
+    {%- if weather %}
+    <div class="now medium">{{ weather.text }}</div>
+    <div class="icon now-icon">{{ icon(weather.icon) }}</div>
+    {%- else %}
+    <div class="now medium none">Weather awaiting update...</div>
+    {%- endif %}
+  </header>
+
+  <div class="abs medium" style="left:80px;top:175px">Next 8 hours</div>
+  {%- for h in hours %}
+  <div class="hour" style="left:{{ 130 + loop.index0 * 124 - 62 }}px">
+    <div class="tiny italic" style="top:238px">{{ h.time }}</div>
+    <div class="icon" style="top:275px">{{ icon(h.icon) }}</div>
+    <div class="small" style="top:365px">{{ h.temperature }}</div>
+  </div>
+  {%- else %}
+  <div class="abs small" style="left:80px;top:280px">Hourly forecast awaiting update...</div>
+  {%- endfor %}
+
+  <div class="hline" style="left:80px;top:425px;width:970px"></div>
+  <div class="abs large" style="left:80px;top:465px">To Dos</div>
+
+  {#- Overdue: x 80..545, heading at 535, list down to 1250 #}
+  <section class="todos" style="left:80px;top:535px;width:465px">
+    <div class="medium">Overdue</div>
+    {{ item_list(todos.overdue, "No tasks", 58, 657, "todo") }}
+  </section>
+  {#- Today takes the space it needs; Upcoming gets what's left (see fit.js) #}
+  <div class="stack" data-stack style="left:585px;top:535px;width:465px;height:715px">
+    <section class="todos today">
+      <div class="medium">Today</div>
+      {{ item_list(todos.today, "No tasks", 0, 0, "todo") }}
+    </section>
+    <section class="todos upcoming" data-droppable>
+      <div class="medium">Upcoming</div>
+      {{ item_list(todos.upcoming, "No tasks", 0, 0, "todo") }}
+    </section>
+  </div>
+  <div class="vline" style="left:565px;top:535px;height:715px"></div>
+
+  <div class="vline" style="left:1122px;top:170px;height:1200px"></div>
+
+  {%- for day in agenda %}
+  {%- set y = 175 + loop.index0 * 300 %}
+  <section class="agenda" style="left:1152px;top:{{ y }}px">
+    <div class="medium">{{ day.label }}</div>
+    {{ item_list(day.items, "No events", 52, 230 if not loop.last else 212, "events") }}
+  </section>
+  {%- if not loop.last %}
+  <div class="hline" style="left:1152px;top:{{ y + 297 }}px;width:663px"></div>
+  {%- endif %}
+  {%- endfor %}
+
+  <div class="updated tiny italic">Updated {{ updated }}</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+[project]
+name = "kitchen-display"
+version = "0.1.0"
+description = "Server-side renderer for the kitchen e-ink display"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "jinja2>=3.1",
+    "httpx>=0.27",
+    # Must match the mcr.microsoft.com/playwright/python image tag in the Dockerfile.
+    "playwright==1.65.2",
+    "pillow>=11",
+    "tzdata",
+]
+
+[project.scripts]
+kd-fetch-assets = "kitchen_display.assets:main"
+kd-snapshot = "kitchen_display.app:snapshot"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["kitchen_display"]
