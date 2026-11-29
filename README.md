@@ -49,11 +49,9 @@ Fonts and icons are downloaded into `renderer/assets/` at build time and are not
 
 Pushing to `main` builds `ghcr.io/tpaulus/kitchen-display-renderer` for amd64 and arm64. Renovate then opens a PR that bumps the `@sha256` digest in `k8s/deployment.yaml` and merges it automatically.
 
-The first time:
+ArgoCD deploys `k8s/` from the `kube-config` repo. Before the first sync, create a `kitchen-display` item in the `K3S` 1Password vault with `HA_URL` and `HA_TOKEN` fields (the token is a Home Assistant long-lived access token). The 1Password operator turns it into the `kitchen-display-ha` secret.
 
-1. Create the Home Assistant secret. `k8s/secret.example.yaml` has the command; it needs a long-lived access token.
-2. `kubectl apply -k k8s`
-3. Point `kitchen-display.home.arpa` at the ingress. It is plain HTTP so the ESP32 doesn't have to do TLS.
+The renderer is served at `https://kitchen-display.ing.k3s.brickyard.whitestar.systems` with the cluster's wildcard certificate. Traefik redirects plain HTTP to HTTPS, so the ESP32 uses HTTPS with `verify_ssl: false`.
 
 ## Display
 

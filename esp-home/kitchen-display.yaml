@@ -1,6 +1,6 @@
 substitutions:
   # Snapshot served by the kitchen-display renderer on K3s (see ../k8s).
-  renderer_url: http://kitchen-display.home.arpa/display.png
+  renderer_url: https://kitchen-display.ing.k3s.brickyard.whitestar.systems/display.png
 
 esphome:
   name: kitchen-display

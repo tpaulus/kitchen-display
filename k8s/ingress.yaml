@@ -1,5 +1,3 @@
-# Plain HTTP on purpose: the ESP32 fetches the image over the LAN, and skipping
-# TLS saves memory and wake time on the device.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -7,13 +5,16 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: kitchen-display.home.arpa
+    - host: kitchen-display.ing.k3s.brickyard.whitestar.systems
       http:
         paths:
-          - path: /
-            pathType: Prefix
-            backend:
+          - backend:
               service:
                 name: renderer
                 port:
                   name: http
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - kitchen-display.ing.k3s.brickyard.whitestar.systems
