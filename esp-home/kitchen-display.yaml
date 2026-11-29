@@ -242,12 +242,14 @@ light:
     name: "Onboard LED"
     output: bsp_led
     id: onboard_led
+    internal: true
 
   # Buzzer wrapped as a "light": brightness = volume
   - platform: monochromatic
     output: buzzer_pwm
     name: "Buzzer"
     id: buzzer
+    internal: true
     default_transition_length: 0s
 
 time:
