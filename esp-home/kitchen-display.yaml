@@ -11,7 +11,7 @@ esphome:
       # Turn on battery measurement circuit
       - output.turn_on: bsp_battery_enable
       # Wait for voltages to stabilize
-      - delay: 200ms
+      - delay: 500ms
       # Take first battery reading
       - component.update: battery_voltage
       - component.update: battery_level
@@ -154,7 +154,9 @@ sensor:
     pin: GPIO1
     name: "Battery Voltage"
     id: battery_voltage
-    update_interval: 60s
+    # Only read in on_boot while bsp_battery_enable is on; a periodic read
+    # with the divider off reports ~0 V.
+    update_interval: never
     attenuation: 12db
     filters:
       # Compensate for onboard voltage divider (1:2)
@@ -169,7 +171,7 @@ sensor:
     device_class: battery
     state_class: measurement
     lambda: 'return id(battery_voltage).state;'
-    update_interval: 60s
+    update_interval: never
     filters:
       - calibrate_linear:
           - 4.15 -> 100.0
