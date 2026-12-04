@@ -22,7 +22,11 @@ Endpoints:
 - `/display.png` returns the quantized screenshot the display fetches. It's cached for `KD_CACHE_SECONDS` (60 by default).
 - `/healthz` is the liveness probe.
 
-The service reads the weather, sun, and calendar entities straight from the Home Assistant REST API. Entity IDs and other settings are environment variables; `renderer/.env.example` lists them with their defaults.
+The service reads the weather, sun, and calendar entities straight from the Home Assistant REST API. Calendar and todo sources are defined in the `sources.yaml` key of [`k8s/configmap.yaml`](k8s/configmap.yaml), mounted read-only at `/etc/kitchen-display/sources.yaml`. The YAML is not included in the Docker image. Other settings are environment variables; `renderer/.env.example` lists them with their defaults.
+
+The YAML `calendars` list defines agenda entities and their Font Awesome icon names (without `fa-`, so `pager` means `fa-pager`). Solid icons use the bare name; regular and brand icons use `-regular` and `-brands` suffixes, such as `square-regular` and `github-brands`. List order controls agenda order. The `todos` list defines calendar entities whose events appear as to-dos. Set either list to `[]` to disable it. The ConfigMap includes the meal, shared, and Tom's on-call calendars, plus the home and team inbox to-do calendars.
+
+`KD_SOURCES_FILE` selects the YAML file (default: `sources.yaml` in the working directory). This replaces `KD_FOOD_CALENDAR`, `KD_SHARED_CALENDAR`, and `KD_TODO_CALENDARS`. Invalid or missing configuration fails at startup. After updating the ConfigMap, restart the deployment to load it; no image rebuild is needed for source or icon changes. The image includes all Font Awesome Free 7.3.1 solid, regular, and brand SVGs and their license. Asset fetching does not require the runtime YAML.
 
 ### Running locally
 
@@ -30,6 +34,7 @@ The service reads the weather, sun, and calendar entities straight from the Home
 cd renderer
 cp .env.example .env               # set HA_URL and HA_TOKEN, or KD_SAMPLE=1
 uv sync
+uv run python -c 'from pathlib import Path; import yaml; Path("sources.yaml").write_text(yaml.safe_load(Path("../k8s/configmap.yaml").read_text())["data"]["sources.yaml"])'
 uv run playwright install chromium
 uv run kd-fetch-assets             # downloads the Google Fonts and Font Awesome glyphs
 uv run --env-file .env uvicorn kitchen_display.app:app --reload

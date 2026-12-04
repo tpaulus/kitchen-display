@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kitchen-display-sources
+data:
+  sources.yaml: |
+    # Agenda order follows this list. Icons omit "fa-"; append "-regular" or "-brands" for those styles.
+    calendars:
+      - entity: calendar.what_s_to_eat
+        icon: utensils
+      - entity: calendar.moose_n_deer
+        icon: calendar-days
+      - entity: calendar.tom_s_on_call_schedule
+        icon: pager
+
+    # These calendar events appear as checkboxes in the To Dos section.
+    todos:
+      - calendar.home
+      - calendar.team_inbox

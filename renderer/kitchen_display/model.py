@@ -171,10 +171,10 @@ def day_label(offset: int, day: date) -> str:
     return f"{day:%a}. {day:%b} {day.day}"
 
 
-def agenda(food: list[dict], shared: list[dict], today: date, tz: ZoneInfo) -> list[AgendaDay]:
+def agenda(calendars: list[tuple[list[dict], str]], today: date, tz: ZoneInfo) -> list[AgendaDay]:
     days = [AgendaDay(day_label(n, today + timedelta(days=n))) for n in range(4)]
     index = {(today + timedelta(days=n)).isoformat(): days[n] for n in range(4)}
-    for events, icon in ((food, "utensils"), (shared, "calendar-days")):
+    for events, icon in calendars:
         for event in events:
             day, item = _event_item(event, tz, icon)
             if day in index:
@@ -208,8 +208,7 @@ def build_view(
     weather_state: dict | None,
     sun_state: dict | None,
     forecast: list[dict],
-    food: list[dict],
-    shared: list[dict],
+    calendars: list[tuple[list[dict], str]],
     todo_events: list[dict],
 ) -> dict:
     tz = now.tzinfo
@@ -221,5 +220,5 @@ def build_view(
         "weather": header_weather(weather_state, night),
         "hours": hourly(forecast, sun_state, tz),
         "todos": todos(todo_events, today, tz),
-        "agenda": agenda(food, shared, today, tz),
+        "agenda": agenda(calendars, today, tz),
     }

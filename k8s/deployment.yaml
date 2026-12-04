@@ -33,9 +33,8 @@ spec:
           env:
             - name: KD_CACHE_SECONDS
               value: "60"
-            # Override entity IDs here if they differ from the defaults, e.g.:
-            # - name: KD_TODO_CALENDARS
-            #   value: calendar.home,calendar.team_inbox
+            - name: KD_SOURCES_FILE
+              value: /etc/kitchen-display/sources.yaml
           readinessProbe:
             httpGet:
               path: /healthz
@@ -58,10 +57,16 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
+            - name: sources
+              mountPath: /etc/kitchen-display
+              readOnly: true
             # Chromium needs more shared memory than the container default of 64Mi.
             - name: dshm
               mountPath: /dev/shm
       volumes:
+        - name: sources
+          configMap:
+            name: kitchen-display-sources
         - name: dshm
           emptyDir:
             medium: Memory

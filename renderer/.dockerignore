@@ -4,4 +4,5 @@ assets/
 .pytest_cache/
 **/__pycache__/
 tests/
+sources.yaml
 *.png

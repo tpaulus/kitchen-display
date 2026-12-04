@@ -1,6 +1,10 @@
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Annotated
+
+import yaml
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 ASSETS_DIR = Path(os.environ.get("KD_ASSETS_DIR", Path(__file__).resolve().parents[1] / "assets"))
 
@@ -9,8 +13,28 @@ def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default)
 
 
-def _list(value: str) -> list[str]:
-    return [v.strip() for v in value.split(",") if v.strip()]
+CalendarEntity = Annotated[str, StringConstraints(pattern=r"^calendar\.[a-z0-9_]+$")]
+IconName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+
+
+class CalendarSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entity: CalendarEntity
+    icon: IconName
+
+
+class Sources(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    calendars: list[CalendarSpec]
+    todos: list[CalendarEntity]
+
+
+def load_sources() -> Sources:
+    path = Path(_env("KD_SOURCES_FILE", "sources.yaml"))
+    with path.open() as stream:
+        return Sources.model_validate(yaml.safe_load(stream))
 
 
 @dataclass(frozen=True)
@@ -23,8 +47,4 @@ class Config:
     cache_seconds: int = field(default_factory=lambda: int(_env("KD_CACHE_SECONDS", "60")))
     weather_entity: str = field(default_factory=lambda: _env("KD_WEATHER_ENTITY", "weather.pirateweather"))
     sun_entity: str = field(default_factory=lambda: _env("KD_SUN_ENTITY", "sun.sun"))
-    food_calendar: str = field(default_factory=lambda: _env("KD_FOOD_CALENDAR", "calendar.what_s_to_eat"))
-    shared_calendar: str = field(default_factory=lambda: _env("KD_SHARED_CALENDAR", "calendar.moose_n_deer"))
-    todo_calendars: list[str] = field(
-        default_factory=lambda: _list(_env("KD_TODO_CALENDARS", "calendar.home,calendar.team_inbox"))
-    )
+    sources: Sources = field(default_factory=load_sources)

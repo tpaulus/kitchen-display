@@ -3,9 +3,11 @@
 Run at Docker build time and once for local development: `uv run kd-fetch-assets`.
 """
 
+import io
 import sys
 import urllib.request
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile
 
 from .config import ASSETS_DIR
 
@@ -16,16 +18,8 @@ FONTS = {
     "OFL.txt": f"{FONT_BASE}/OFL.txt",
 }
 
-# Font Awesome Free 6.7.2 icons by Fonticons, Inc. are CC BY 4.0.
-FA_BASE = "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.7.2/svgs/solid"
-FA_REGULAR_BASE = "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.7.2/svgs/regular"
-ICONS = [
-    "sun", "cloud-sun", "moon", "cloud-moon", "cloud-moon-rain", "cloud-rain",
-    "cloud-showers-heavy", "cloud-bolt", "snowflake", "cloud", "smog", "wind",
-    "utensils", "calendar-days",
-]
-# Regular-style icons are saved as "<name>-regular.svg".
-REGULAR_ICONS = ["square"]
+# Font Awesome Free icons by Fonticons, Inc. are CC BY 4.0.
+FA_URL = "https://use.fontawesome.com/releases/v7.3.1/fontawesome-free-7.3.1-web.zip"
 
 
 def _download(url: str, dest: Path) -> None:
@@ -40,14 +34,35 @@ def _download(url: str, dest: Path) -> None:
     print(f"fetched {dest}")
 
 
+def _fetch_icons(dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    request = urllib.request.Request(FA_URL, headers={"User-Agent": "kitchen-display-assets"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        with ZipFile(io.BytesIO(response.read())) as archive:
+            for entry in archive.infolist():
+                path = PurePosixPath(entry.filename)
+                if len(path.parts) == 2 and path.name == "LICENSE.txt":
+                    target = dest / "LICENSE.txt"
+                elif (
+                    len(path.parts) == 4
+                    and path.parts[1] == "svgs"
+                    and path.parts[2] in ("solid", "regular", "brands")
+                    and path.suffix == ".svg"
+                ):
+                    style = path.parts[2]
+                    suffix = "" if style == "solid" else f"-{style}"
+                    target = dest / f"{path.stem}{suffix}.svg"
+                else:
+                    continue
+                target.write_bytes(archive.read(entry))
+    print(f"fetched Font Awesome icons into {dest}")
+
+
 def main() -> None:
     dest = Path(sys.argv[1]) if len(sys.argv) > 1 else ASSETS_DIR
     for name, url in FONTS.items():
         _download(url, dest / "fonts" / name)
-    for name in ICONS:
-        _download(f"{FA_BASE}/{name}.svg", dest / "icons" / f"{name}.svg")
-    for name in REGULAR_ICONS:
-        _download(f"{FA_REGULAR_BASE}/{name}.svg", dest / "icons" / f"{name}-regular.svg")
+    _fetch_icons(dest / "icons")
 
 
 if __name__ == "__main__":

@@ -26,19 +26,26 @@ async def live_view(config: Config, ha: HomeAssistant) -> dict:
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     agenda_end = midnight + timedelta(days=4)
 
-    weather, sun, forecast, food, shared, *todo_lists = await asyncio.gather(
+    weather, sun, forecast, *event_lists = await asyncio.gather(
         _safe(ha.state(config.weather_entity), None),
         _safe(ha.state(config.sun_entity), None),
         _safe(ha.hourly_forecast(config.weather_entity), []),
-        _safe(ha.events(config.food_calendar, midnight, agenda_end), []),
-        _safe(ha.events(config.shared_calendar, midnight, agenda_end), []),
+        *(
+            _safe(ha.events(cal.entity, midnight, agenda_end), [])
+            for cal in config.sources.calendars
+        ),
         *(
             _safe(ha.events(cal, midnight - timedelta(days=365), agenda_end), [])
-            for cal in config.todo_calendars
+            for cal in config.sources.todos
         ),
     )
-    todo_events = [event for events in todo_lists for event in events]
-    return build_view(now, weather, sun, forecast, food, shared, todo_events)
+    count = len(config.sources.calendars)
+    calendars = [
+        (events, cal.icon)
+        for events, cal in zip(event_lists[:count], config.sources.calendars)
+    ]
+    todo_events = [event for events in event_lists[count:] for event in events]
+    return build_view(now, weather, sun, forecast, calendars, todo_events)
 
 
 def sample_view(time_zone: str = "America/Los_Angeles") -> dict:
@@ -106,4 +113,10 @@ def sample_view(time_zone: str = "America/Los_Angeles") -> dict:
         {"summary": "Vacuum the stairs and hallway", "start": {"date": day(2)}},
         {"summary": "Change bed sheets", "start": {"date": day(3)}},
     ]
-    return build_view(now, weather, sun, forecast, food, shared, todos)
+    on_call = [
+        {"summary": "On call", "start": {"date": day(0)}, "end": {"date": day(1)}},
+    ]
+    return build_view(
+        now, weather, sun, forecast,
+        [(food, "utensils"), (shared, "calendar-days"), (on_call, "pager")], todos,
+    )

@@ -34,7 +34,7 @@ def test_agenda_timed_prefix_food_first():
         "start": {"dateTime": "2026-11-30T09:30:00-08:00"},
         "end": {"dateTime": "2026-11-30T10:45:00-08:00"},
     }]
-    days = agenda(food, shared, TODAY, TZ)
+    days = agenda([(food, "utensils"), (shared, "calendar-days")], TODAY, TZ)
     assert [d.label for d in days] == ["Today", "Tomorrow", "Tue. Dec 1", "Wed. Dec 2"]
     assert days[0].items[0].icon == "utensils"
     assert (days[1].items[0].prefix, days[1].items[0].title) == ("09:30 (1h 15m)", "Untitled")
