@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: renderer
-          image: ghcr.io/tpaulus/kitchen-display-renderer:latest@sha256:0ff53dfc0f47bf2e289a84112295e74de954e257a088ed1fdbbd05c1f98f5287
+          image: ghcr.io/tpaulus/kitchen-display-renderer:latest@sha256:7ac5c00d260700c26a4b6961bf862ee8ed03a0513904b91539baf9a8d8ef720d
           # Renovate pins/bumps the @sha256 digest on each push to main.
           imagePullPolicy: IfNotPresent
           ports:
