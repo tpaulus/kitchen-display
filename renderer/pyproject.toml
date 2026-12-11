@@ -11,7 +11,7 @@ dependencies = [
     "pydantic>=2",
     "pyyaml>=6",
     # Must match the mcr.microsoft.com/playwright/python image tag in the Dockerfile.
-    "playwright==1.65.3",
+    "playwright==1.66.0",
     "pillow>=11",
     "tzdata",
 ]
