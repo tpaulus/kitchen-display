@@ -1,5 +1,5 @@
 # Tag must match the playwright version pinned in pyproject.toml.
-FROM mcr.microsoft.com/playwright/python:v1.65.3-noble
+FROM mcr.microsoft.com/playwright/python:v1.66.0-noble
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
 
