@@ -60,6 +60,6 @@ The renderer is served at `https://kitchen-display.ing.k3s.brickyard.whitestar.s
 
 ## Display
 
-`esp-home/kitchen-display.yaml` wakes the device, downloads `/display.png` with `online_image`, does a full GC16 refresh, and goes back to deep sleep. It sleeps through the night between 22:00 and 05:00. Change the `renderer_url` substitution if the hostname differs.
+`esp-home/kitchen-display.yaml` wakes the device every 30 minutes, downloads `/display.png` with `online_image`, does a full GC16 refresh, and goes back to deep sleep as soon as the refresh finishes. It sleeps through the night between 22:00 and 05:00, checking the RTC before WiFi starts. After a cold boot or a KEY0 wake it stays awake for the full 45 s `run_duration`, which leaves time for OTA updates. Change the `renderer_url` substitution if the hostname differs.
 
 The `it8951` display component needs ESPHome 2026.7 or later.
