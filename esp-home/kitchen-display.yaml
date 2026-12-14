@@ -8,17 +8,16 @@ esphome:
   on_boot:
     priority: -100
     then:
-      # Turn on battery measurement circuit
-      - output.turn_on: bsp_battery_enable
-      # Wait for voltages to stabilize
-      - delay: 500ms
-      # Take first battery reading
-      - component.update: battery_voltage
-      - component.update: battery_level
-      - output.turn_off: bsp_battery_enable
+      - lambda: |-
+          #if defined(ESP_IDF_VERSION_MAJOR) && ESP_IDF_VERSION_MAJOR >= 6
+          id(timer_wake) = (esp_sleep_get_wakeup_causes() & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0;
+          #else
+          id(timer_wake) = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER;
+          #endif
       # Read RTC time on boot
       - pcf8563.read_time:
-      # Avoid waking for updates between 22:00 and 05:00.
+      # Avoid waking for updates between 22:00 and 05:00. Checked before WiFi
+      # starts so the overnight wake costs almost nothing.
       - if:
           condition:
             lambda: |-
@@ -30,15 +29,60 @@ esphome:
                 id: deep_sleep_1
                 until: "05:00:00"
                 time_id: rtc_time
-      # Run a short LED self-test
-      - light.turn_on: onboard_led
-      - delay: 250ms
-      - light.turn_off: onboard_led
+      # Read the battery while the radio is still off (no TX load sag).
+      - output.turn_on: bsp_battery_enable
+      # Wait for voltages to stabilize
+      - delay: 500ms
+      - component.update: battery_voltage
+      - component.update: battery_level
+      - output.turn_off: bsp_battery_enable
+      # LED self-test only on cold boot or button wake, not every timer wake.
+      - if:
+          condition:
+            lambda: return !id(timer_wake);
+          then:
+            - light.turn_on: onboard_led
+            - delay: 250ms
+            - light.turn_off: onboard_led
+      - wifi.enable:
       - wait_until:
           condition:
             wifi.connected:
           timeout: 30s
-      - component.update: kitchen_image
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - component.update: kitchen_image
+          else:
+            - logger.log:
+                level: WARN
+                format: "WiFi did not connect; keeping previous image"
+            - script.execute: sleep_after_update
+
+globals:
+  # True when this boot was a scheduled deep-sleep timer wake.
+  - id: timer_wake
+    type: bool
+    initial_value: "false"
+
+script:
+  # Sleep as soon as the cycle is done instead of waiting out run_duration.
+  # Cold boots and KEY0 wakes keep the full run_duration window for OTA/logs.
+  - id: sleep_after_update
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(timer_wake);
+          then:
+            # With sleep_when_done the IT8951 only goes idle after the panel
+            # refresh has finished and the controller is asleep.
+            - wait_until:
+                condition:
+                  lambda: return id(epaper_display).is_idle();
+                timeout: 20s
+            - deep_sleep.enter: deep_sleep_1
 
 esp32:
   board: seeed_xiao_esp32s3
@@ -62,6 +106,8 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  # Started from on_boot after the quiet-hours check.
+  enable_on_boot: false
   ap:
     ssid: Kitchen Display Fallback Hotspot
     password: "XjLQLZb6AuAM"
@@ -83,10 +129,12 @@ online_image:
       - it8951.update:
           id: epaper_display
           mode: GC16
+      - script.execute: sleep_after_update
     on_error:
       - logger.log:
           level: WARN
           format: "Snapshot download failed; keeping previous image"
+      - script.execute: sleep_after_update
 
 font:
   - file: "gfonts://Inter@700"
@@ -279,6 +327,8 @@ display:
     spi_id: epaper_spi_bus
     model: seeed-reterminal-e1003
     update_interval: never
+    # Wait for the refresh to finish, then put the IT8951 into deep sleep.
+    sleep_when_done: true
     full_update_every: 30
     grayscale: true
     # The snapshot is pre-quantized to the panel's 16 levels.
@@ -318,7 +368,9 @@ display:
 
 # =============================================================================
 # [10] Deep sleep
-# The device wakes, updates sensors and display, then sleeps.
+# The device wakes, updates sensors and display, then sleeps as soon as the
+# refresh finishes. run_duration is the safety limit, and the full awake window
+# after a cold boot or KEY0 wake.
 # Press the right green KEY0 button (GPIO3) to wake manually at any time.
 # =============================================================================
 
