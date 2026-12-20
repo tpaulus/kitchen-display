@@ -40,6 +40,30 @@ def test_agenda_timed_prefix_food_first():
     assert (days[1].items[0].prefix, days[1].items[0].title) == ("09:30 (1h 15m)", "Untitled")
 
 
+def test_agenda_multiday_events_appear_on_each_day():
+    events = [
+        {
+            "summary": "Trip",
+            "start": {"dateTime": "2026-11-29T06:00:00-08:00"},
+            "end": {"dateTime": "2026-12-01T18:00:00-08:00"},
+        },
+        {
+            "summary": "Conference",
+            "start": {"date": "2026-11-30"},
+            "end": {"date": "2026-12-02"},
+        },
+    ]
+
+    days = agenda([(events, "calendar-days")], TODAY, TZ)
+
+    assert [[(item.title, item.prefix) for item in day.items] for day in days] == [
+        [("Trip", "starts 6am")],
+        [("Trip", "all day"), ("Conference", "")],
+        [("Trip", "ends 6pm"), ("Conference", "")],
+        [],
+    ]
+
+
 def test_hourly_night_uses_sun_times():
     sun = {"attributes": {"next_rising": "2026-11-30T06:45:00-08:00",
                           "next_setting": "2026-11-29T16:50:00-08:00"}}

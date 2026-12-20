@@ -153,14 +153,22 @@ def duration(minutes: int) -> str:
     return text.strip()
 
 
-def _event_item(event: dict, tz: ZoneInfo, icon: str) -> tuple[str, Item]:
-    day, start, end = _event_times(event, tz)
+def _event_item(event: dict, tz: ZoneInfo, icon: str, day: date) -> Item:
+    _, start, end = _event_times(event, tz)
     prefix = ""
     if start is not None:
-        minutes = int((end - start).total_seconds() // 60)
-        dur = duration(minutes)
-        prefix = start.strftime("%H:%M") + (f" ({dur})" if dur else "")
-    return day, Item(title=event.get("summary") or "Untitled", prefix=prefix, icon=icon)
+        last = max(start.date(), (end - timedelta(microseconds=1)).date())
+        if start.date() == day and last == day:
+            minutes = int((end - start).total_seconds() // 60)
+            dur = duration(minutes)
+            prefix = start.strftime("%H:%M") + (f" ({dur})" if dur else "")
+        elif start.date() == day:
+            prefix = f"starts {start.strftime('%I%p').lstrip('0').lower()}"
+        elif last == day:
+            prefix = f"ends {end.strftime('%I%p').lstrip('0').lower()}"
+        else:
+            prefix = "all day"
+    return Item(title=event.get("summary") or "Untitled", prefix=prefix, icon=icon)
 
 
 def day_label(offset: int, day: date) -> str:
@@ -173,12 +181,21 @@ def day_label(offset: int, day: date) -> str:
 
 def agenda(calendars: list[tuple[list[dict], str]], today: date, tz: ZoneInfo) -> list[AgendaDay]:
     days = [AgendaDay(day_label(n, today + timedelta(days=n))) for n in range(4)]
-    index = {(today + timedelta(days=n)).isoformat(): days[n] for n in range(4)}
     for events, icon in calendars:
         for event in events:
-            day, item = _event_item(event, tz, icon)
-            if day in index:
-                index[day].items.append(item)
+            start_day, start, end = _event_times(event, tz)
+            if not start_day:
+                continue
+            first = date.fromisoformat(start_day)
+            if start is None:
+                end_day = _event_bound(event.get("end"))
+                last = date.fromisoformat(end_day[:10]) - timedelta(days=1) if end_day else first
+            else:
+                last = max(first, (end - timedelta(microseconds=1)).date())
+            for offset, day in enumerate(days):
+                current = today + timedelta(days=offset)
+                if first <= current <= last:
+                    day.items.append(_event_item(event, tz, icon, current))
     return days
 
 
